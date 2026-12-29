@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model memberships {
+  organization_id Int
+  user_id         Int
+  role            String
+  organizations   organizations @relation(fields: [organization_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users           users         @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([organization_id, user_id])
+}
+
+model organizations {
+  id          Int           @id @default(autoincrement())
+  name        String
+  created_at  DateTime      @default(now()) @db.Timestamptz(6)
+  memberships memberships[]
+  projects    projects[]
+}
+
+model projects {
+  id              Int           @id @default(autoincrement())
+  organization_id Int
+  name            String
+  created_at      DateTime      @default(now()) @db.Timestamptz(6)
+  organizations   organizations @relation(fields: [organization_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tasks           tasks[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tasks {
+  id          Int       @id @default(autoincrement())
+  project_id  Int
+  title       String
+  status      String    @default("TODO")
+  assignee_id Int?
+  due_date    DateTime? @db.Date
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  users       users?    @relation(fields: [assignee_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  projects    projects  @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model users {
+  id            Int           @id @default(autoincrement())
+  name          String
+  email         String        @unique
+  password_hash String
+  memberships   memberships[]
+  tasks         tasks[]
+}
