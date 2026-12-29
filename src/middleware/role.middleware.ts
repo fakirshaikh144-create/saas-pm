@@ -10,6 +10,8 @@ export function requireRole(...allowed: string[]) {
     const role = await organizationService.getRole(id, res.locals.userId);
     if (!role || !allowed.includes(role)) throw new AppError(403, "not allowed");
 
+        res.locals.role = role;
+
     next();
   };
 }
