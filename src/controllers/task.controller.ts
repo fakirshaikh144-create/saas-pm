@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import * as taskService from "../services/task.service.js";
 import type { TaskInput } from "../services/task.service.js";
+import { taskQuerySchema } from "../validators/task.validator.js";
 import { AppError } from "../utils/AppError.js";
 
 function toId(value: unknown) {
@@ -9,7 +10,15 @@ function toId(value: unknown) {
   return id;
 }
 
-// Checks only the fields that were sent
+function readQuery(query: Request["query"]) {
+  const result = taskQuerySchema.safeParse(query);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    throw new AppError(400, `${issue.path.join(".")}: ${issue.message}`);
+  }
+  return result.data;
+}
+
 function readTask(body: any = {}) {
   const data: TaskInput = {};
   const { title, status, assigneeId, dueDate } = body;
@@ -45,7 +54,8 @@ export async function create(req: Request, res: Response) {
 }
 
 export async function list(req: Request, res: Response) {
-  res.json(await taskService.listTasks(toId(req.params.id), toId(req.params.projectId)));
+  const query = readQuery(req.query);
+  res.json(await taskService.listTasks(toId(req.params.id), toId(req.params.projectId), query));
 }
 
 export async function update(req: Request, res: Response) {

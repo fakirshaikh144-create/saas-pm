@@ -2,6 +2,7 @@ import { prisma } from "../config/prisma.js";
 import { AppError } from "../utils/AppError.js";
 import { requireProject } from "./project.service.js";
 import { getRole } from "./organization.service.js";
+import type { TaskQuery } from "../validators/task.validator.js";
 
 export type TaskInput = {
   title?: string;
@@ -28,13 +29,28 @@ export async function createTask(orgId: number, projectId: number, title: string
   return prisma.tasks.create({ data: { ...data, title, project_id: projectId } });
 }
 
-export async function listTasks(orgId: number, projectId: number) {
+export async function listTasks(orgId: number, projectId: number, q: TaskQuery) {
   await requireProject(orgId, projectId);
-  return prisma.tasks.findMany({
-    where: { project_id: projectId },
-    include: { users: { select: { name: true } } }, // the assignee's name
-    orderBy: { id: "asc" },
-  });
+
+  const where = {
+    project_id: projectId,
+    status: q.status,
+    assignee_id: q.assigneeId,
+    title: q.search ? { contains: q.search, mode: "insensitive" as const } : undefined,
+  };
+
+  const [tasks, total] = await prisma.$transaction([
+    prisma.tasks.findMany({
+      where,
+      include: { users: { select: { name: true } } },
+      orderBy: [{ [q.sort]: q.order }, { id: "asc" }],
+      skip: (q.page - 1) * q.limit,
+      take: q.limit,
+    }),
+    prisma.tasks.count({ where }),
+  ]);
+
+  return { data: tasks, page: q.page, limit: q.limit, total, totalPages: Math.ceil(total / q.limit) };
 }
 
 export async function updateTask(
