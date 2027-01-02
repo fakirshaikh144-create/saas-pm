@@ -3,12 +3,8 @@ import * as taskService from "../services/task.service.js";
 import type { TaskInput } from "../services/task.service.js";
 import { taskQuerySchema } from "../validators/task.validator.js";
 import { AppError } from "../utils/AppError.js";
+import { toId } from "../utils/toId.js";
 
-function toId(value: unknown) {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id < 1 || id > 2147483647) throw new AppError(400, "invalid id");
-  return id;
-}
 
 function readQuery(query: Request["query"]) {
   const result = taskQuerySchema.safeParse(query);
