@@ -3,7 +3,7 @@ import { AppError } from "../utils/AppError.js";
 import { requireProject } from "./project.service.js";
 import { getRole } from "./organization.service.js";
 import type { TaskQuery } from "../validators/task.validator.js";
-
+import { describeChanges } from "./activity.service.js";
 export type TaskInput = {
   title?: string;
   status?: string;
@@ -23,10 +23,18 @@ async function findTask(projectId: number, taskId: number) {
   return task;
 }
 
-export async function createTask(orgId: number, projectId: number, title: string, data: TaskInput) {
+export async function createTask(orgId: number, projectId: number, title: string,
+  data: TaskInput, userId: number) {
   await requireProject(orgId, projectId);
   await checkAssignee(orgId, data.assignee_id);
-  return prisma.tasks.create({ data: { ...data, title, project_id: projectId } });
+
+  return prisma.$transaction(async (tx) => {
+    const task = await tx.tasks.create({ data: { ...data, title, project_id: projectId } });
+    await tx.activities.create({
+      data: { task_id: task.id, user_id: userId, action: "created the task" },
+    });
+    return task;
+  });
 }
 
 export async function listTasks(orgId: number, projectId: number, q: TaskQuery) {
@@ -66,7 +74,15 @@ export async function updateTask(
   }
 
   await checkAssignee(orgId, data.assignee_id);
-  return prisma.tasks.update({ where: { id: taskId }, data });
+   const changes = describeChanges(task, data);
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.tasks.update({ where: { id: taskId }, data });
+    await tx.activities.createMany({
+      data: changes.map((action) => ({ task_id: taskId, user_id: userId, action })),
+    });
+    return updated;
+  });
 }
 
 export async function deleteTask(orgId: number, projectId: number, taskId: number) {

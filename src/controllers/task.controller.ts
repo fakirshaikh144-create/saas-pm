@@ -45,8 +45,8 @@ export async function create(req: Request, res: Response) {
   if (!data.title) throw new AppError(400, "title is required");
 
   const task = await taskService.createTask(
-    toId(req.params.id), toId(req.params.projectId), data.title, data);
-  res.status(201).json(task);
+    toId(req.params.id), toId(req.params.projectId), data.title, data, res.locals.userId);
+      res.status(201).json(task);
 }
 
 export async function list(req: Request, res: Response) {

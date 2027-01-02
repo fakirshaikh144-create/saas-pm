@@ -5,6 +5,7 @@ import * as tasks from "../controllers/task.controller.js";
 import { requireAuth } from "../middleware/auth.middleware.js";
 import { requireRole } from "../middleware/role.middleware.js";
 import * as comments from "../controllers/comment.controller.js";
+import * as activities from "../controllers/activity.controller.js";
 
 export const organizationRoutes = Router();
 
@@ -31,3 +32,5 @@ const commentPath = `${taskPath}/:taskId/comments`;
 organizationRoutes.post(commentPath, anyMember, comments.create);
 organizationRoutes.get(commentPath, anyMember, comments.list);
 organizationRoutes.delete(`${commentPath}/:commentId`, anyMember, comments.remove);
+
+organizationRoutes.get(`${taskPath}/:taskId/activities`, anyMember, activities.list);
