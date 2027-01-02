@@ -6,6 +6,8 @@ import { requireAuth } from "../middleware/auth.middleware.js";
 import { requireRole } from "../middleware/role.middleware.js";
 import * as comments from "../controllers/comment.controller.js";
 import * as activities from "../controllers/activity.controller.js";
+import * as attachments from "../controllers/attachment.controller.js";
+import { upload } from "../middleware/upload.middleware.js";
 
 export const organizationRoutes = Router();
 
@@ -34,3 +36,11 @@ organizationRoutes.get(commentPath, anyMember, comments.list);
 organizationRoutes.delete(`${commentPath}/:commentId`, anyMember, comments.remove);
 
 organizationRoutes.get(`${taskPath}/:taskId/activities`, anyMember, activities.list);
+
+const filePath = `${taskPath}/:taskId/attachments`;
+const { checkTask } = attachments;
+
+organizationRoutes.post(filePath, anyMember, checkTask, upload.single("file"), attachments.create);
+organizationRoutes.get(filePath, anyMember, checkTask, attachments.list);
+organizationRoutes.get(`${filePath}/:fileId`, anyMember, checkTask, attachments.download);
+organizationRoutes.delete(`${filePath}/:fileId`, anyMember, checkTask, attachments.remove);

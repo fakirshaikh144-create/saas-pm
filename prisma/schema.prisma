@@ -37,17 +37,18 @@ model projects {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model tasks {
-  id          Int          @id @default(autoincrement())
+  id          Int           @id @default(autoincrement())
   project_id  Int
   title       String
-  status      String       @default("TODO")
+  status      String        @default("TODO")
   assignee_id Int?
-  due_date    DateTime?    @db.Date
-  created_at  DateTime     @default(now()) @db.Timestamptz(6)
+  due_date    DateTime?     @db.Date
+  created_at  DateTime      @default(now()) @db.Timestamptz(6)
   activities  activities[]
+  attachments attachments[]
   comments    comments[]
-  users       users?       @relation(fields: [assignee_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  projects    projects     @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users       users?        @relation(fields: [assignee_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  projects    projects      @relation(fields: [project_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 model users {
@@ -56,6 +57,7 @@ model users {
   email         String        @unique
   password_hash String
   activities    activities[]
+  attachments   attachments[]
   comments      comments[]
   memberships   memberships[]
   tasks         tasks[]
@@ -83,4 +85,16 @@ model activities {
   users      users    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([task_id], map: "activities_task_idx")
+}
+
+model attachments {
+  id            Int      @id @default(autoincrement())
+  task_id       Int
+  user_id       Int
+  original_name String
+  stored_name   String
+  size          Int
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  tasks         tasks    @relation(fields: [task_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users         users    @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }

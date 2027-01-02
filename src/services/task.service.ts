@@ -4,6 +4,7 @@ import { requireProject } from "./project.service.js";
 import { getRole } from "./organization.service.js";
 import type { TaskQuery } from "../validators/task.validator.js";
 import { describeChanges } from "./activity.service.js";
+import { removeFile } from "./attachment.service.js";
 export type TaskInput = {
   title?: string;
   status?: string;
@@ -88,5 +89,8 @@ export async function updateTask(
 export async function deleteTask(orgId: number, projectId: number, taskId: number) {
   await requireProject(orgId, projectId);
   await findTask(projectId, taskId);
+
+  const files = await prisma.attachments.findMany({ where: { task_id: taskId } });
   await prisma.tasks.delete({ where: { id: taskId } });
+  await Promise.all(files.map((file) => removeFile(file.stored_name)));
 }

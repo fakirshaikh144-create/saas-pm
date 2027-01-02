@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { AppError } from "../utils/AppError.js";
+import multer from "multer";
 
 // All errors end up here
 export function errorHandler(error: any, req: Request, res: Response, next: NextFunction) {
@@ -10,6 +11,11 @@ export function errorHandler(error: any, req: Request, res: Response, next: Next
 
   if (error.type === "entity.parse.failed") {
     res.status(400).json({ error: "invalid JSON" });
+    return;
+  }
+
+    if (error instanceof multer.MulterError) {
+    res.status(400).json({ error: error.message });
     return;
   }
 
